@@ -1,0 +1,42 @@
+input_data: FileStore/timeseries.csv    
+output_storage_path: mlops-timeseries-templates/outputs/{{ cookiecutter.project_name }}
+target_columns: sales
+feature_columns: family
+
+env: dev
+experiment_name: /{{ cookiecutter.project_name }}
+
+
+ray_tuning: True
+Arima_order:
+  p: 2
+  d: 0
+  q: 1
+
+output_data:
+  preprocessed: preprocssed_data.csv
+  result_data: result.csv
+
+key_vault: mlops_secret_scope
+
+feature_columns_datadrift:
+  - sales
+  - onpromotion
+
+target_columns_datadrift:
+  - sales
+
+column_drift_settings:
+  distribution_type:
+    numerical:
+      - sales
+    categorical:
+      - onpromotion
+
+  stattest:
+    numerical: jensenshannon
+    categorical: wasserstein
+
+  threshold:
+    numerical: 0.05
+    categorical: 0.1

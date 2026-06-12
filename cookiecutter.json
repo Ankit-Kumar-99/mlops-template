@@ -1,0 +1,19 @@
+{
+    "templates": {
+        "mlops_basic_template": {
+            "path": "./basic_ml_template",
+            "title": "mlops_basic_template",
+            "description": "A cookiecutter template for a mlops_basic_template"
+        },
+        "mlops_timeseries_template": {
+            "path": "./timeseries_ml_template",
+            "title": "mlops_timeseries_template",
+            "description": "A cookiecutter template for a mlops_timeseries_template"      
+        },
+        "mlops_classification_template": {
+            "path": "./classification_ml_template",
+            "title": "mlops_classification_template",
+            "description": "A cookiecutter template for a mlops_classification_template"
+        }
+    }
+}

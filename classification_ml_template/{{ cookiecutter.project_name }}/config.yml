@@ -1,0 +1,73 @@
+# Path for storing output files
+input_file_path: FileStore/diabetes.csv
+output_storage_path: mlops-classification-templates/outputs/{{ cookiecutter.project_name }}
+# Column to be predicted (target variable)
+target_column: Outcome
+
+# Features to be used for prediction
+feature_columns:
+  - Pregnancies
+  - Glucose
+  - BloodPressure
+  - SkinThickness
+  - Insulin
+  - BMI
+  - DiabetesPedigreeFunction
+  - Age
+
+
+feature_columns_datadrift:
+  - Pregnancies
+  - Glucose
+  - BloodPressure
+  - SkinThickness
+  - Insulin
+  - BMI
+  - DiabetesPedigreeFunction
+  - Age
+
+target_columns_datadrift:
+  Outcome
+
+column_drift_settings:
+  distribution_type:
+    numerical:
+      - sales
+    categorical:
+      - onpromotion
+
+  stattest:
+    numerical: jensenshannon
+    categorical: wasserstein
+
+  threshold:
+    numerical: 0.05
+    categorical: 0.1
+
+# Environment specification (development in this case)
+env: dev
+
+# Name of the experiment
+experiment_name: /{{ cookiecutter.project_name }}
+
+# Output data file names
+output_data:
+  preprocessed: preprocssed_data.csv  # File for preprocessed data
+  test_data: test_data.csv
+  train_data: train_data.csv
+  result_data: result.csv  # File for results of prediction
+  batch_result_data: batch_result.csv  # File for results of batch prediction
+  model: model.pkl
+  drift_report: drift_report.csv
+
+hyperparameters:
+  C:
+    - 0.1
+    - 1
+    - 10
+  solver:
+    - liblinear
+    - saga
+
+# Secret scope for accessing sensitive information
+secret_scope: mlops_secret_scope

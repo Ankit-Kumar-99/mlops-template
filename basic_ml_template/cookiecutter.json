@@ -1,0 +1,5 @@
+{
+    "project_name": "mlops_basic_template",
+    "databricks_host": "https://adb-xyz.ab.azuredatabricks.net",
+    "policy_id": "001***AB*****"
+}

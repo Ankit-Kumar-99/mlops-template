@@ -1,0 +1,93 @@
+resources:
+  jobs:
+    {{ cookiecutter.project_name }}:
+      name: {{ cookiecutter.project_name }}
+
+      tasks:
+        - task_key: pre_execution
+          notebook_task:
+            notebook_path: ../../{{ cookiecutter.project_name }}/set_vars.py
+            base_parameters:
+              current_run_id: "{{ "{{" }} job.run_id {{ "}}" }}"
+          job_cluster_key: mlops_cluster
+
+        - task_key: ingestion
+          depends_on:
+            - task_key: pre_execution
+          spark_python_task:
+            python_file: ../../run.py
+            parameters:
+              - {{ cookiecutter.project_name }}.ingestion.preprocess.main_ingestion
+          job_cluster_key: mlops_cluster
+
+        - task_key: data_drift
+          depends_on:
+            - task_key: ingestion
+          spark_python_task:
+            python_file: ../../run.py
+            parameters:
+              - {{ cookiecutter.project_name }}.ingestion.preprocess.main_drift_detection
+          job_cluster_key: mlops_cluster
+
+        - task_key: training
+          depends_on:
+            - task_key: data_drift
+          spark_python_task:
+            python_file: ../../run.py
+            parameters:
+              - {{ cookiecutter.project_name }}.training.model_training.main_training
+          job_cluster_key: mlops_cluster
+
+        - task_key: prediction
+          depends_on:
+            - task_key: training
+          spark_python_task:
+            python_file: ../../run.py
+            parameters:
+              - {{ cookiecutter.project_name }}.prediction.model_prediction.main_prediction
+          job_cluster_key: mlops_cluster
+
+        - task_key: post_execution
+          depends_on:
+            - task_key: prediction
+          notebook_task:
+            notebook_path: ../../{{ cookiecutter.project_name }}/utils/mlflow_utils/post_execution.py
+          job_cluster_key: mlops_cluster
+
+      job_clusters:
+        - job_cluster_key: mlops_cluster
+          new_cluster:
+            spark_version: 14.3.x-scala2.12
+
+            azure_attributes:
+              availability: SPOT_WITH_FALLBACK_AZURE
+
+            node_type_id: Standard_DS3_v2     
+            driver_node_type_id: Standard_DS3_v2   
+
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+
+            spark_conf:
+              spark.driver.maxResultSize: 0
+
+            custom_tags:
+              business_segment: Sigmoid  
+              mlops: poc                  
+
+            enable_elastic_disk: true
+
+            data_security_mode: LEGACY_SINGLE_USER_STANDARD   
+            runtime_engine: PHOTON
+
+            num_workers: 1   
+
+      queue:
+        enabled: true
+
+      parameters:
+        - name: brand
+          default: "Sigmoid"
+
+        - name: log_artifacts_to_mlflow
+          default: "false"

@@ -1,0 +1,60 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+      
+
+env:
+  DATABRICKS_HOST: "{{ '{{' }} secrets.DBR_HOST {{ '}}' }}"
+  DATABRICKS_TOKEN: "{{ '{{' }} secrets.DBR_PAT {{ '}}' }}"
+
+
+jobs:
+  update_libs_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Python 3.x
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.x'
+
+      - name: Install pyyaml
+        run: pip install pyyaml
+
+      - name: Run update_libs.py
+        run: python3 { cookiecutter.project_name }}/utils/update_libs.py
+
+      - name: Install Databricks CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+          databricks --version
+
+      - name: Display Environment Name
+        run: |
+          echo "Environment: Development"
+          echo "host: $DATABRICKS_HOST"
+
+      - name: Set Environment Variables and Modify Config
+        id: setenv
+        run: |
+          echo "Build Source Branch: ${{ '{{' }} github.ref {{ '}}' }}"
+          BRANCH_NAME= "${{ '{{' }} github.ref {{ '}}' }}"
+          if [[ "$BRANCH_NAME" == "refs/heads/main" || "$BRANCH_NAME" == "refs/heads/prod" || "$BRANCH_NAME" =~ ^refs/heads/release.* || "$BRANCH_NAME" =~ ^refs/heads/hotfix.* ]]; then
+            ENV="prod"
+          elif [[ "$BRANCH_NAME" == "refs/heads/develop" || "$BRANCH_NAME" == "refs/heads/timeseries_v1" ]]; then
+            ENV="dev"
+          fi
+          echo "Determined environment: $ENV"
+          sed -i -e 's/env: .*/env: '"$ENV"'/' config.yml
+          echo "Environment set to: $ENV"
+          echo "databricks_bundle_env=$ENV" >> $GITHUB_ENV
+
+      - name: Deploy Databricks Bundle
+        run: databricks bundle deploy -t $databricks_bundle_env
+        
